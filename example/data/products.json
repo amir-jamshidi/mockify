@@ -1,0 +1,26 @@
+[
+  {
+    "id": "1",
+    "name": "Wireless Headphones",
+    "price": 129.99,
+    "category": "Electronics",
+    "inStock": true,
+    "image": "https://i.pravatar.cc/150?img=10"
+  },
+  {
+    "id": "2",
+    "name": "Mechanical Keyboard",
+    "price": 89.99,
+    "category": "Electronics",
+    "inStock": true,
+    "image": "https://i.pravatar.cc/150?img=11"
+  },
+  {
+    "id": "3",
+    "name": "USB-C Hub",
+    "price": 49.99,
+    "category": "Accessories",
+    "inStock": false,
+    "image": "https://i.pravatar.cc/150?img=12"
+  }
+]

@@ -1,0 +1,145 @@
+server:
+  port: 3001
+  delay: 100
+  cors: true
+  base: /api
+
+routes:
+  # ─── Users ───────────────────────────────────────
+  - path: /users
+    method: GET
+    status: 200
+    response:
+      file: ./data/users.json
+
+  - path: /users/:id
+    method: GET
+    status: 200
+    response:
+      body:
+        id: "{{param.id}}"
+        name: "{{fake.name}}"
+        email: "{{fake.email}}"
+        avatar: "{{fake.avatar}}"
+        createdAt: "{{iso_date}}"
+    scenarios:
+      error:
+        body:
+          error: "User not found"
+          code: 404
+
+  - path: /users
+    method: POST
+    status: 201
+    response:
+      body:
+        id: "{{uuid}}"
+        name: "{{body.name}}"
+        email: "{{body.email}}"
+        createdAt: "{{iso_date}}"
+    scenarios:
+      error:
+        body:
+          error: "Validation failed"
+          fields:
+            email: "Email already exists"
+
+  - path: /users/:id
+    method: PUT
+    status: 200
+    response:
+      body:
+        id: "{{param.id}}"
+        name: "{{body.name}}"
+        email: "{{body.email}}"
+        updatedAt: "{{iso_date}}"
+
+  - path: /users/:id
+    method: DELETE
+    status: 200
+    response:
+      body:
+        success: true
+        message: "User {{param.id}} deleted"
+
+  # ─── Auth ────────────────────────────────────────
+  - path: /auth/login
+    method: POST
+    status: 200
+    response:
+      body:
+        token: "{{uuid}}"
+        expiresAt: "{{iso_date}}"
+        user:
+          id: "{{uuid}}"
+          email: "{{body.email}}"
+          role: admin
+    scenarios:
+      error:
+        body:
+          error: "Invalid credentials"
+
+  - path: /auth/me
+    method: GET
+    status: 200
+    response:
+      body:
+        id: "{{uuid}}"
+        name: "{{fake.name}}"
+        email: "{{fake.email}}"
+        role: admin
+
+  # ─── Products ────────────────────────────────────
+  - path: /products
+    method: GET
+    status: 200
+    response:
+      file: ./data/products.json
+
+  - path: /products/:id
+    method: GET
+    status: 200
+    response:
+      body:
+        id: "{{param.id}}"
+        name: "Product {{param.id}}"
+        price: "{{fake.price}}"
+        color: "{{fake.color}}"
+        inStock: "{{fake.bool}}"
+        image: "{{fake.avatar}}"
+
+  # ─── Paginated ───────────────────────────────────
+  - path: /posts
+    method: GET
+    status: 200
+    response:
+      body:
+        page: "{{query.page}}"
+        limit: "{{query.limit}}"
+        total: 100
+        data:
+          - id: 1
+            title: "First Post"
+            body: "{{fake.lorem}}"
+          - id: 2
+            title: "Second Post"
+            body: "{{fake.lorem}}"
+
+  # ─── Slow endpoint ───────────────────────────────
+  - path: /slow
+    method: GET
+    status: 200
+    delay: 2000
+    response:
+      body:
+        message: "This took 2 seconds"
+        timestamp: "{{timestamp}}"
+
+  # ─── Error endpoint ──────────────────────────────
+  - path: /error
+    method: GET
+    status: 500
+    response:
+      body:
+        error: "Internal Server Error"
+        requestId: "{{uuid}}"

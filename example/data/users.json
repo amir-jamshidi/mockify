@@ -1,0 +1,26 @@
+[
+  {
+    "id": "1",
+    "name": "Ali Rezaei",
+    "email": "ali@example.com",
+    "role": "admin",
+    "avatar": "https://i.pravatar.cc/150?img=1",
+    "createdAt": "2024-01-01T00:00:00Z"
+  },
+  {
+    "id": "2",
+    "name": "Sara Mohammadi",
+    "email": "sara@example.com",
+    "role": "user",
+    "avatar": "https://i.pravatar.cc/150?img=2",
+    "createdAt": "2024-02-15T00:00:00Z"
+  },
+  {
+    "id": "3",
+    "name": "Reza Hosseini",
+    "email": "reza@example.com",
+    "role": "user",
+    "avatar": "https://i.pravatar.cc/150?img=3",
+    "createdAt": "2024-03-10T00:00:00Z"
+  }
+]
