@@ -3,7 +3,9 @@ package cmd
 import (
 	"fmt"
 	"mockify/internal/config"
+	"os"
 
+	"github.com/fatih/color"
 	"github.com/spf13/cobra"
 )
 
@@ -29,10 +31,17 @@ var startCmd = &cobra.Command{
 			return fmt.Errorf("failed to load config: %w", err)
 		}
 
-		fmt.Print(
+		if err := config.Validate(cfg); err != nil {
+			color.New(color.FgHiRed).Fprintf(os.Stderr, "\n  ✗ %v\n\n", err)
+		}
 
-			cfg.Server.Port,
-		)
+		if flagPort != 0 {
+			cfg.Server.Port = flagPort
+		}
+
+		// if flagScenario != "" {
+		// 	server
+		// }
 
 		return nil
 	},
