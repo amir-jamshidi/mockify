@@ -23,7 +23,7 @@ func buildRouter(cfg *config.Config, configDir string) http.Handler {
 
 	r.Post("/__mockify/scenario/{name}", func(w http.ResponseWriter, r *http.Request) {
 		name := chi.URLParam(r, "name")
-		SetScenatio(name)
+		SetScenario(name)
 		w.Header().Set("Content-Type", "application/json")
 		w.Write([]byte(`{"scenario":"` + name + `"}`))
 	})

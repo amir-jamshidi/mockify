@@ -35,16 +35,17 @@ var startCmd = &cobra.Command{
 			return fmt.Errorf("failed to load config: %w", err)
 		}
 
-		if err := config.Validate(cfg); err != nil {
-			color.New(color.FgHiRed).Fprintf(os.Stderr, "\n  ✗ %v\n\n", err)
-		}
-
 		if flagPort != 0 {
 			cfg.Server.Port = flagPort
 		}
 
+		if err := config.Validate(cfg); err != nil {
+			color.New(color.FgHiRed).Fprintf(os.Stderr, "\n  ✗ %v\n\n", err)
+			return err
+		}
+
 		if flagScenario != "" {
-			server.SetScenatio(flagScenario)
+			server.SetScenario(flagScenario)
 			color.New(color.FgHiYellow).Printf("  ◦ Scenario: %s\n", flagScenario)
 		}
 
@@ -55,7 +56,9 @@ var startCmd = &cobra.Command{
 
 		if flagWatch {
 			if err := watcher.Watch(flagConfig, func(newCfg *config.Config) {
-				srv.Reload(newCfg)
+				if err := srv.Reload(newCfg); err != nil {
+					color.New(color.FgHiRed).Printf("  ✗ reload failed: %v\n", err)
+				}
 			}); err != nil {
 				color.New(color.FgHiYellow).Printf("  ⚠ could not start watcher: %v\n", err)
 			}
@@ -63,6 +66,7 @@ var startCmd = &cobra.Command{
 
 		quit := make(chan os.Signal, 1)
 		signal.Notify(quit, os.Interrupt, syscall.SIGTERM)
+		defer signal.Stop(quit)
 		<-quit
 
 		fmt.Println()
@@ -76,5 +80,5 @@ func init() {
 	startCmd.Flags().StringVarP(&flagConfig, "config", "c", "mock.yaml", "Path to config file (.yaml , .yml or .json)")
 	startCmd.Flags().IntVarP(&flagPort, "port", "p", 0, "Port to listen on (overrides config)")
 	startCmd.Flags().BoolVarP(&flagWatch, "watch", "w", true, "Watch config file for changes and hot reload")
-	startCmd.Flags().StringVarP(&flagScenario, "scenario", "s", "normal", "Initial scenatio (normal, error, slow)")
+	startCmd.Flags().StringVarP(&flagScenario, "scenario", "s", "normal", "Initial scenario (normal, error, slow)")
 }

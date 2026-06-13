@@ -6,7 +6,7 @@ import (
 )
 
 var validMethods = map[string]bool{
-	"GET": true, "POST": true, "PUT": true, "PATCH": true, "DELETE": true, "OPTION": true,
+	"GET": true, "POST": true, "PUT": true, "PATCH": true, "DELETE": true, "OPTIONS": true,
 }
 
 type ValidationError struct {
@@ -18,6 +18,9 @@ func (e *ValidationError) Error() string {
 }
 
 func Validate(cfg *Config) error {
+	if cfg == nil {
+		return &ValidationError{Errors: []string{"config is nil"}}
+	}
 
 	var errs []string
 
@@ -52,7 +55,7 @@ func Validate(cfg *Config) error {
 		key := r.Method + ":" + r.Path
 
 		if seen[key] {
-			errs = append(errs, fmt.Sprintf("dublicate route %s %s", r.Method, r.Path))
+			errs = append(errs, fmt.Sprintf("duplicate route %s %s", r.Method, r.Path))
 		}
 		seen[key] = true
 	}

@@ -10,18 +10,28 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/go-chi/chi/v5"
 )
 
 var activeScenario = "normal"
+var activeScenarioMu sync.RWMutex
+
+func SetScenario(s string) {
+	activeScenarioMu.Lock()
+	activeScenario = s
+	activeScenarioMu.Unlock()
+}
 
 func SetScenatio(s string) {
-	activeScenario = s
+	SetScenario(s)
 }
 
 func GetScenario() string {
+	activeScenarioMu.RLock()
+	defer activeScenarioMu.RUnlock()
 	return activeScenario
 }
 
@@ -34,7 +44,9 @@ func makeHandler(route config.Route, configDir string, globalDelay int) http.Han
 			dealy = globalDelay
 		}
 
-		if activeScenario == "slow" && dealy < 1500 {
+		scenario := GetScenario()
+
+		if scenario == "slow" && dealy < 1500 {
 			dealy = 1500
 		}
 
@@ -43,8 +55,8 @@ func makeHandler(route config.Route, configDir string, globalDelay int) http.Han
 		}
 
 		response := route.Response
-		if activeScenario != "normal" && route.Scenario != nil {
-			if scenarioResp, ok := route.Scenario[activeScenario]; ok {
+		if scenario != "normal" && route.Scenario != nil {
+			if scenarioResp, ok := route.Scenario[scenario]; ok {
 				response = scenarioResp
 			}
 		}

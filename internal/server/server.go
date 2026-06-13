@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"mockify/internal/config"
+	"net"
 	"net/http"
 	"path/filepath"
 	"sync"
@@ -14,6 +15,7 @@ import (
 
 type Server struct {
 	httpServer *http.Server
+	listener   net.Listener
 	cfg        *config.Config
 	configPath string
 	mu         sync.Mutex
@@ -30,22 +32,7 @@ func (s *Server) Start() error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	configDir := filepath.Dir(s.configPath)
-	router := buildRouter(s.cfg, configDir)
-
-	s.httpServer = &http.Server{
-		Addr:    fmt.Sprintf(":%d", s.cfg.Server.Port),
-		Handler: router,
-	}
-
-	printBanner(s.cfg)
-
-	go func() {
-		if err := s.httpServer.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			fmt.Printf("\n[error] server crashed: %v\n", err)
-		}
-	}()
-	return nil
+	return s.startLocked(true)
 }
 
 func (s *Server) Reload(newCfg *config.Config) error {
@@ -55,27 +42,21 @@ func (s *Server) Reload(newCfg *config.Config) error {
 	if s.httpServer != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 		defer cancel()
-		s.httpServer.Shutdown(ctx)
+		if err := s.httpServer.Shutdown(ctx); err != nil && err != http.ErrServerClosed {
+			return fmt.Errorf("could not stop server for reload: %w", err)
+		}
 	}
 
 	s.cfg = newCfg
-	configDir := filepath.Dir(s.configPath)
-	router := buildRouter(s.cfg, configDir)
+	s.httpServer = nil
+	s.listener = nil
 
-	s.httpServer = &http.Server{
-		Addr:    fmt.Sprintf(":%d", s.cfg.Server.Port),
-		Handler: router,
+	if err := s.startLocked(false); err != nil {
+		return err
 	}
 
 	color.New(color.FgHiYellow).Println("\n  ↻  Config reloaded!")
 	printRouteList(s.cfg, true)
-
-	go func() {
-		if err := s.httpServer.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			fmt.Printf("\n[error] server crashed: %v\n", err)
-		}
-	}()
-
 	return nil
 
 }
@@ -84,8 +65,35 @@ func (s *Server) Stop() {
 	if s.httpServer != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 		defer cancel()
-		s.httpServer.Shutdown(ctx)
+		_ = s.httpServer.Shutdown(ctx)
+		s.httpServer = nil
+		s.listener = nil
 	}
+}
+
+func (s *Server) startLocked(showBanner bool) error {
+	configDir := filepath.Dir(s.configPath)
+	router := buildRouter(s.cfg, configDir)
+
+	listener, err := net.Listen("tcp", fmt.Sprintf(":%d", s.cfg.Server.Port))
+	if err != nil {
+		return fmt.Errorf("could not bind port %d: %w", s.cfg.Server.Port, err)
+	}
+
+	s.httpServer = &http.Server{Handler: router}
+	s.listener = listener
+
+	if showBanner {
+		printBanner(s.cfg)
+	}
+
+	go func() {
+		if err := s.httpServer.Serve(listener); err != nil && err != http.ErrServerClosed {
+			fmt.Printf("\n[error] server crashed: %v\n", err)
+		}
+	}()
+
+	return nil
 }
 
 func printBanner(cfg *config.Config) {

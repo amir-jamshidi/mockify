@@ -22,7 +22,7 @@ routes:
         email: "{{fake.email}}"
         avatar: "{{fake.avatar}}"
         createdAt: "{{iso_date}}"
-    scenarios:
+    scenario:
       error:
         body:
           error: "User not found"
@@ -37,7 +37,7 @@ routes:
         name: "{{body.name}}"
         email: "{{body.email}}"
         createdAt: "{{iso_date}}"
-    scenarios:
+    scenario:
       error:
         body:
           error: "Validation failed"
@@ -74,7 +74,7 @@ routes:
           id: "{{uuid}}"
           email: "{{body.email}}"
           role: admin
-    scenarios:
+    scenario:
       error:
         body:
           error: "Invalid credentials"
