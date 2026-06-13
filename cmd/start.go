@@ -3,7 +3,11 @@ package cmd
 import (
 	"fmt"
 	"mockify/internal/config"
+	"mockify/internal/server"
+	"mockify/internal/watcher"
 	"os"
+	"os/signal"
+	"syscall"
 
 	"github.com/fatih/color"
 	"github.com/spf13/cobra"
@@ -39,10 +43,31 @@ var startCmd = &cobra.Command{
 			cfg.Server.Port = flagPort
 		}
 
-		// if flagScenario != "" {
-		// 	server
-		// }
+		if flagScenario != "" {
+			server.SetScenatio(flagScenario)
+			color.New(color.FgHiYellow).Printf("  ◦ Scenario: %s\n", flagScenario)
+		}
 
+		srv := server.New(cfg, flagConfig)
+		if err := srv.Start(); err != nil {
+			return fmt.Errorf("failed to start server: %w", err)
+		}
+
+		if flagWatch {
+			if err := watcher.Watch(flagConfig, func(newCfg *config.Config) {
+				srv.Reload(newCfg)
+			}); err != nil {
+				color.New(color.FgHiYellow).Printf("  ⚠ could not start watcher: %v\n", err)
+			}
+		}
+
+		quit := make(chan os.Signal, 1)
+		signal.Notify(quit, os.Interrupt, syscall.SIGTERM)
+		<-quit
+
+		fmt.Println()
+		color.New(color.FgHiYellow).Println("  Shutting down...")
+		srv.Stop()
 		return nil
 	},
 }

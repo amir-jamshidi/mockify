@@ -1,9 +1,15 @@
 package server
 
 import (
+	"context"
+	"fmt"
 	"mockify/internal/config"
 	"net/http"
+	"path/filepath"
 	"sync"
+	"time"
+
+	"github.com/fatih/color"
 )
 
 type Server struct {
@@ -24,8 +30,104 @@ func (s *Server) Start() error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	// configDir := filepath.Dir(s.configPath);
+	configDir := filepath.Dir(s.configPath)
+	router := buildRouter(s.cfg, configDir)
+
+	s.httpServer = &http.Server{
+		Addr:    fmt.Sprintf(":%d", s.cfg.Server.Port),
+		Handler: router,
+	}
+
+	printBanner(s.cfg)
+
+	go func() {
+		if err := s.httpServer.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			fmt.Printf("\n[error] server crashed: %v\n", err)
+		}
+	}()
+	return nil
+}
+
+func (s *Server) Reload(newCfg *config.Config) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	if s.httpServer != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
+		s.httpServer.Shutdown(ctx)
+	}
+
+	s.cfg = newCfg
+	configDir := filepath.Dir(s.configPath)
+	router := buildRouter(s.cfg, configDir)
+
+	s.httpServer = &http.Server{
+		Addr:    fmt.Sprintf(":%d", s.cfg.Server.Port),
+		Handler: router,
+	}
+
+	color.New(color.FgHiYellow).Println("\n  ↻  Config reloaded!")
+	printRouteList(s.cfg, true)
+
+	go func() {
+		if err := s.httpServer.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			fmt.Printf("\n[error] server crashed: %v\n", err)
+		}
+	}()
 
 	return nil
 
+}
+
+func (s *Server) Stop() {
+	if s.httpServer != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
+		s.httpServer.Shutdown(ctx)
+	}
+}
+
+func printBanner(cfg *config.Config) {
+	cyan := color.New(color.FgHiCyan, color.Bold).SprintFunc()
+	green := color.New(color.FgHiGreen, color.Bold).SprintFunc()
+	gray := color.New(color.FgHiBlack).SprintFunc()
+
+	fmt.Println()
+	fmt.Printf("  %s  listening on %s\n",
+		green("✓ Mockify"),
+		cyan(fmt.Sprintf("http://localhost:%d", cfg.Server.Port)),
+	)
+	if cfg.Server.CORS {
+		fmt.Printf("  %s CORS enabled\n", gray("◦"))
+	}
+	if cfg.Server.Delay > 0 {
+		fmt.Printf("  %s Global delay: %dms\n", gray("◦"), cfg.Server.Delay)
+	}
+
+	fmt.Println()
+	printRouteList(cfg, false)
+	fmt.Println()
+	fmt.Printf("  %s\n\n", gray("──────────────────────────────────────────────"))
+}
+
+func printRouteList(cfg *config.Config, isHotReload bool) {
+	gray := color.New(color.FgHiBlack).SprintFunc()
+	fmt.Printf("  %s\n", gray("Routes:"))
+	for _, r := range cfg.Routes {
+		methodFn := methodColorFn(r.Method)
+		delayStr := ""
+		if r.Delay > 0 {
+			delayStr = color.New(color.FgHiBlack).Sprintf("  (%dms)", r.Delay)
+		}
+		fmt.Printf("    %s  %s%s%s\n",
+			methodFn(fmt.Sprintf("%-7s", r.Method)),
+			cfg.Server.Base,
+			r.Path,
+			delayStr,
+		)
+	}
+	if isHotReload {
+		fmt.Printf("  %s\n\n", gray("──────────────────────────────────────────────"))
+	}
 }

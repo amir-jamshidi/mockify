@@ -8,7 +8,7 @@ routes:
   # ─── Users ───────────────────────────────────────
   - path: /users
     method: GET
-    status: 200
+    status: 200 
     response:
       file: ./data/users.json
 

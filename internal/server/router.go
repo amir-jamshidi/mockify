@@ -57,7 +57,7 @@ func toChiPath(path string) string {
 	parts := strings.Split(path, "/")
 	for i, part := range parts {
 		if strings.HasPrefix(part, ":") {
-			parts[i] = "{" + path[1:] + "}"
+			parts[i] = "{" + part[1:] + "}"
 		}
 	}
 	return strings.Join(parts, "/")
